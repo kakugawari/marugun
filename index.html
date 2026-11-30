@@ -1,42 +1,146 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>アプリの雛形</title>
-<meta name="description" content="ビルドなしで動くアプリの雛形">
-<meta name="theme-color" content="#151a2e">
-<!-- ホーム画面に追加して開いたとき、時計や電池の帯の下まで画面を描く。
-     無いと iOS は帯の下からページを始め、帯を theme-color の板で塗る (画面のいちばん上が別の色になる)。
-     上の安全域は styles.css の env(safe-area-inset-top) で空けてある。
-     iOS は追加したときの設定を覚えているので、前に追加したアイコンは作り直さないと変わらない -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14121c">
+<title>まるガン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+<canvas id="c"></canvas>
 
-<div id="app">
-  <header id="topbar">
-    <h1 class="title">アプリの雛形</h1>
-    <div class="topbar-actions">
-      <button type="button" id="btnAction" class="btn btn-primary">ためす</button>
-    </div>
-  </header>
-
-  <main id="stage">
-    <p class="lead">ここにアプリを作る。</p>
-    <p class="result" id="result">—</p>
-    <p class="note">
-      ロジックは <code>src/core.js</code> に、画面は <code>src/app.js</code> に書く。<br>
-      <code>npm test</code> でロジックを、<code>npm run test:ui</code> で画面を確かめる。
-    </p>
-  </main>
+<div class="hud" id="hud" style="display:none"><div id="xpb"><i id="xpBar"></i><span id="xpLv">Lv1</span></div>
+  <div class="top"><div class="l"><span class="pill hp" id="hp"><span class="hpw"><i id="hpBar"></i></span><span id="hpTx"></span></span><span class="sm" id="wv"></span></div>
+  <div class="r"><span class="pill" id="cn"></span><button class="ib" id="pz" aria-label="ポーズ">II</button></div></div>
+  <div id="bd"></div>
 </div>
 
-<script src="./core.js"></script>
+<div class="scr on" id="sMenu">
+  <p class="sub">よるの草原をかけまわって、うちまくれ!</p>
+  <h1>まるガン</h1>
+  <div class="card">
+    <div class="eq"><canvas id="eqCv" width="168" height="96"></canvas><div><b id="eqName"></b><div class="dots" id="eqDots"></div><div class="hint" id="eqEf" style="text-align:left;margin-top:4px"></div></div></div>
+    <button class="btn" id="bStart">スタート</button>
+    <div class="row"><button class="btn y" id="bGacha">じゅうガチャ</button><button class="btn y" id="bEfG" style="background:#c77dff;box-shadow:0 5px 0 #7b3fb0;color:#fff">わざガチャ</button></div>
+    <div class="row"><button class="btn g" id="bBag">もちもの・ごうせい</button><button class="btn g" id="bMeta">パワーアップ</button></div>
+    <p class="hint" id="best"></p>
+  </div>
+</div>
+
+<div class="scr" id="sEf">
+  <div class="card">
+    <h2>わざガチャ</h2>
+    <div class="coins" id="eCoins"></div>
+    <div id="eRes" style="text-align:center;min-height:64px;font-weight:800"></div>
+    <div class="row"><button class="btn" id="bE1" style="background:#c77dff;box-shadow:0 5px 0 #7b3fb0">1かい 150</button><button class="btn" id="bE10" style="background:#c77dff;box-shadow:0 5px 0 #7b3fb0">10かい 1350</button></div>
+    <p class="hint">タップでつかう わざをえらぶ</p>
+    <div id="eList"></div>
+    <button class="btn g" id="eBack">もどる</button>
+  </div>
+</div>
+<button id="efB" class="efb" aria-label="わざをつかう"><b></b><small></small></button>
+
+<div class="scr" id="sGacha">
+  <div class="card">
+    <h2>じゅうガチャ</h2>
+    <div class="coins" id="gCoins"></div>
+    <div class="cap" id="cap"><canvas id="capCv" width="300" height="300"></canvas></div>
+    <div id="gRes" style="text-align:center;min-height:52px;font-weight:800"></div>
+    <div class="row"><button class="btn y" id="bPull1">1かい 100</button><button class="btn y" id="bPull10">10かい 900</button></div>
+    <button class="btn g" id="gBack">もどる</button>
+  </div>
+</div>
+
+<div class="scr" id="sBag">
+  <div class="card">
+    <h2>ごうせい</h2>
+    <div class="fuse">
+      <div class="slot" id="fA">えらぶ</div><div>+</div>
+      <div class="slot" id="fB">えらぶ</div><div>=</div>
+      <div class="slot" id="fC">?</div>
+    </div>
+    <p class="hint" id="fHint">じゅうを2つタップ。ちがう銃どうしだと、べつの新しい銃に生まれかわる。同じならレベルアップ</p>
+    <div class="row"><button class="btn" id="bFuse" disabled>ごうせい!</button><button class="btn g" id="bEquip" disabled>そうびする</button></div>
+    <div class="grid" id="bagGrid"></div>
+    <p class="hint" id="dex"></p>
+    <button class="btn g" id="bagBack">もどる</button>
+  </div>
+</div>
+
+<div class="scr mid" id="sChest">
+  <div class="card">
+    <h2 style="color:#ff4d5e;margin-bottom:4px">たからばこ!</h2>
+    <p class="hint" style="margin:0 0 10px">どっちにする? タップでえらぶ</p>
+    <div class="chg">
+      <button class="choice" id="chKeep"><span class="tag">そのまま強化</span><canvas id="chCurCv" width="168" height="96"></canvas><b id="chFuse"></b><small id="chKeepD"></small><em class="rec">おすすめ</em></button>
+      <button class="choice" id="chSw"><span class="tag y">きりかえる</span><canvas id="chNewCv" width="168" height="96"></canvas><b id="chNew"></b><small id="chSwD"></small><em class="rec">おすすめ</em></button>
+    </div>
+    <p class="hint" id="chCur" style="margin-top:10px"></p>
+  </div>
+</div>
+
+<div class="scr mid" id="sLvl">
+  <div class="card">
+    <h2 id="lvT" style="color:#9d7bff">レベルアップ!</h2>
+    <p class="hint">1つえらんでね</p>
+    <div id="lvList"></div>
+  </div>
+</div>
+
+<div class="scr" id="sMeta">
+  <div class="card">
+    <h2>パワーアップ</h2>
+    <div class="coins" id="mCoins"></div>
+    <p class="hint">コインで ずっと強くなる。どのステージでも きくよ</p>
+    <div id="mList"></div>
+    <button class="btn g" id="mBack">もどる</button>
+  </div>
+</div>
+
+<div class="scr mid" id="sPause">
+  <div class="card"><h2>おやすみ中</h2>
+    <button class="btn" id="bResume">つづける</button>
+    <button class="btn y" id="bPBag">もちもの・ごうせい</button>
+    <button class="btn g" id="bQuit">やめる</button>
+  </div>
+</div>
+
+<div class="scr" id="sStage">
+  <div class="card">
+    <h2>ステージをえらぶ</h2>
+    <div id="stList"></div>
+    <button class="btn g" id="stBack">もどる</button>
+  </div>
+</div>
+
+<div class="scr mid" id="sClear">
+  <div class="card">
+    <h2 style="color:#ffcf4a">ステージクリア!</h2>
+    <p class="hint" id="cT" style="font-size:16px;color:var(--ink)"></p>
+    <div class="stat"><div>たおした<span id="cK">0</span></div><div>コイン<span id="cC">0</span></div></div>
+    <p class="hint" id="cMsg"></p>
+    <button class="btn" id="bNext">つぎのステージへ</button>
+    <button class="btn g" id="cHome">メニュー</button>
+  </div>
+</div>
+
+<div class="scr mid" id="sOver">
+  <div class="card">
+    <h2>やられた!</h2>
+    <div class="stat"><div>たおした<span id="oK">0</span></div><div>ウェーブ<span id="oW">1</span></div><div>コイン<span id="oC">0</span></div></div>
+    <p class="hint" id="oBest"></p>
+    <button class="btn" id="bAgain">もういちど</button>
+    <button class="btn g" id="bHome">メニュー</button>
+  </div>
+</div>
+
 <script src="./app.js"></script>
 </body>
 </html>
