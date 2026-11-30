@@ -130,22 +130,50 @@ async function run() {
     ok(/^#[0-9a-f]{6}$/i.test(bar.theme), `帯の色 (theme-color) が決めてある (${bar.theme})`);
 
     // ------------------------------------------------ ここにアプリごとの確認を足す
-    section('アプリの操作');
-    if (!(await phone.locator('#btnAction').count())) {
-      skip('雛形のボタンが無い (アーティファクトから取り込んだ)。アプリに合わせた確認をここに書く');
-    } else {
-    await phone.locator('#btnAction').tap();
-    await phone.waitForTimeout(120);
-    const after = await phone.evaluate(() => ({
-      count: window.__app.state().count,
-      shown: document.getElementById('result').textContent
-    }));
-    ok(after.count === 1 && after.shown !== '—', `ボタンを押すと結果が出る (${after.shown})`);
-
-    // 押した直後に表示が飛ばないか (CSS アニメーションの上書き事故よけ)
-    const jump = await measureJump(phone, '#result', 'document.getElementById("btnAction").click()');
-    ok(jump < 12, `押した直後に表示が飛ばない (最大ずれ ${jump}px)`);
-    }
+    section('アプリの操作 (まるガン)');
+    // 対象は iPhone 16 Plus (430x932)。窓の大きさで確かめる
+    const mg = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true });
+    const mp = await mg.newPage();
+    mp.on('pageerror', (e) => errors.push('まるガン: ' + e.message));
+    await mp.goto(URL, { waitUntil: 'load' });
+    await mp.waitForTimeout(300);
+    // ホーム画面から開いたときの帯対策: 根っこが 100vh・入れ物は absolute で、キャンバスはその大きさから取る
+    const geo = await mp.evaluate(() => ({ cv: [document.getElementById('c').clientWidth, document.getElementById('c').clientHeight], sz: window.__app.size(), pos: getComputedStyle(document.getElementById('c')).position, scr: getComputedStyle(document.getElementById('sMenu')).position, body: getComputedStyle(document.body).position }));
+    ok(geo.cv[0] === 430 && geo.cv[1] === 932 && geo.sz.W === 430 && geo.sz.H === 932 && geo.pos === 'absolute' && geo.scr === 'absolute' && geo.body === 'relative',
+      `キャンバスは画面いっぱいで、大きさを canvas から取る (${geo.cv.join('x')} / ${geo.sz.W}x${geo.sz.H}・${geo.pos})`);
+    // はじめの札が、上下の安全域 (上 59・下 34) を足しても画面に収まる
+    const fitM = await mp.evaluate(() => { document.getElementById('sMenu').style.paddingBottom = '34px'; /* 実機の下の安全域 (chromium では 0) を差し込む */ const c = document.querySelector('#sMenu .card').getBoundingClientRect(), t = document.querySelector('#sMenu h1').getBoundingClientRect(); const v = { top: Math.round(t.top), bottom: Math.round(c.bottom) }; document.getElementById('sMenu').style.paddingBottom = ''; return v; });
+    ok(fitM.top >= 59 && fitM.bottom <= 932 - 34, `はじめの札が安全域の内側に収まる (題字の上 ${fitM.top}・札の下 ${fitM.bottom})`);
+    // スタート → ステージ 1 → あそべる
+    await mp.tap('#bStart');
+    await mp.tap('#stList .stg[data-i="0"]');
+    await mp.waitForTimeout(500);
+    const st0 = await mp.evaluate(() => ({ run: window.__app.run, hud: getComputedStyle(document.getElementById('hud')).display, x: window.__app.G.p.x, y: window.__app.G.p.y }));
+    ok(st0.run && st0.hud === 'block', `スタートしてステージ 1 を選ぶと、あそびが始まる (HUD ${st0.hud})`);
+    // 指でなぞると動く。指をキャンバスの外 (画面の端) まで滑らせても、離すまでついてくる (setPointerCapture)
+    const cvb = await mp.evaluate(() => { const r = document.getElementById('c').getBoundingClientRect(); return { x: r.width / 2, y: r.height * 0.6 }; });
+    const cdp = await mg.newCDPSession(mp);
+    const tp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    await tp('touchStart', cvb.x, cvb.y);
+    for (let k = 1; k <= 10; k++) { await tp('touchMove', cvb.x + k * 8, cvb.y); await mp.waitForTimeout(30); }
+    await mp.waitForTimeout(800);
+    const mid = await mp.evaluate(() => ({ x: window.__app.G.p.x, joy: !!window.__app.joy }));
+    await tp('touchEnd');
+    await mp.waitForTimeout(200);
+    const end = await mp.evaluate(() => ({ joy: !!window.__app.joy }));
+    ok(mid.x - st0.x > 30 && mid.joy && !end.joy, `指を右へなぞると右へ動き、離すと止まる (${Math.round(st0.x)} → ${Math.round(mid.x)})`);
+    // 時間がたつと敵が出て、弾を自動でうつ
+    await mp.waitForTimeout(3000);
+    const live = await mp.evaluate(() => ({ en: window.__app.G.en.length, bu: window.__app.G.bu.length, t: window.__app.G.t }));
+    ok(live.en > 0 && live.t > 2, `敵が出てくる (敵 ${live.en}・弾 ${live.bu}・${live.t.toFixed(1)} 秒)`);
+    // ポーズ → つづける
+    await mp.tap('#pz');
+    const pz = await mp.evaluate(() => ({ p: window.__app.paused, on: document.getElementById('sPause').classList.contains('on') }));
+    await mp.tap('#bResume');
+    const rz = await mp.evaluate(() => window.__app.paused);
+    ok(pz.p && pz.on && !rz, 'ポーズの札が出て、「つづける」で戻る');
+    // 1 コマ目の時間が負でも、ものが飛ばない (落とし穴の表「1 コマ目の dt が負」)
+    await mg.close();
 
     // ------------------------------------------------ 明るい画面・暗い画面
     section('明るい画面と暗い画面');

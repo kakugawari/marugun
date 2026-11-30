@@ -2,8 +2,18 @@
 
 <!-- ここから: 新しいアプリを始めたら、この節を書き換える -->
 
-**まだ何も作っていない雛形の状態。** 最初の作業で、ここに
-「何のアプリか」「どう動かすか」「決めごと」を書き足すこと。
+**まるガン** ― 夜の草原を指でなぞって走りまわり、銃が自動で弾をうって敵をたおすアクション (サバイバー型)。
+ステージ制。じゅうガチャ・わざガチャ・銃の合成・パワーアップ (コインでずっと強くなる)・レベルアップでサブ武器とパッシブを選ぶ。
+
+- もとは Claude のチャットで作ったアーティファクト「まるガン」(`https://claude.ai/artifact/M4QiYPvx12C12x38rZRTZV`)。
+  `import-artifact.js` で分けて取り込んだ。画面もロジックも `app.js` (canvas に描く。`core.js` は雛形のまま使っていない)
+- 記録は `localStorage` の `marugun` (コイン・銃・わざ・パワーアップ・クリア)。アーティファクトで遊んだ記録は引き継がれない
+- 字は Google Fonts の Dela Gothic One と M PLUS Rounded 1c (ネットにつながっていないときは、ほかの書体になる)
+- 取り込んだあとに直したこと (アーティファクトを直してもう一度取り込むときは、付け直す):
+  - `styles.css`: `html,body` を `height:100vh; position:relative`、canvas・`.hud`・`.scr`・`.efb` を `fixed` → `absolute` (落とし穴の表「ホーム画面から開くと下に帯」)
+  - `app.js`: 大きさは窓 (`innerWidth/innerHeight`) ではなく canvas から取り、0 のときは組み直さない。コマの間隔 `dt` は負も止める。
+    指で動かす所に `setPointerCapture` (画面の端へ滑らせても離すまでついてくる)。`window.__app` (テストの入口) と `sw.js` の登録を足した
+  - アイコン (`icon.svg` → `apple-touch-icon.png`。夜空・ほたる・赤いまると銃と光る弾) と、ネット優先の `sw.js` を作った
 
 <!-- ここまで -->
 
@@ -83,8 +93,9 @@ npm run test:ui    # ブラウザで実際に動かすテスト (要 npm i -D pl
 
 ```
 index.html / styles.css   画面
-core.js                   ロジック。DOM を触らない。ブラウザと node の両方で動く
-app.js                    操作・描画
+core.js                   雛形のまま (まるガンでは使っていない)
+app.js                    ゲーム (canvas の描画・動き・ガチャ・合成・わざ・効果音)
+sw.js                     オフラインでも開けるようにする (ネット優先)
 core.test.js              ロジックのテスト (node --test)
 browser-test.js           ブラウザで動かすテスト
 serve.js                  開発用サーバー

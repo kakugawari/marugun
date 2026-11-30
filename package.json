@@ -1,7 +1,7 @@
 {
-  "name": "app-template",
+  "name": "marugun",
   "version": "1.0.0",
-  "description": "ビルドなしで動くアプリの雛形 (進め方のルールつき)",
+  "description": "まるガン ― 夜の草原を走りまわって撃ちまくるアクション",
   "private": true,
   "scripts": {
     "start": "node serve.js",
