@@ -423,6 +423,8 @@ function newGame(stage){if(stage===undefined)stage=lastStage;lastStage=stage;the
   G.M=mods();G.p.mhp=G.p.hp=G.M.mhp;
   if(S.ef)G.efc=efCd(S.ef)*.5;
   $('hud').style.display='block';scr('');run=true;paused=false;hud()}
+// 画面の外にいる まおう・さいごのボス (印を出す相手)
+function bossMarks(){if(!G)return[];const p=G.p,out=[];for(const m of [G.maou,G.final]){if(!m||m.hp<=0||out.includes(m)||G.en.indexOf(m)<0)continue;if(Math.abs(m.x-p.x)>W/2-10||Math.abs(m.y-p.y)>(H-TOP)/2-10)out.push(m)}return out}
 function hud(){HUDB=Math.max(TOP,($('hud').offsetHeight||TOP)+4);const hf=Math.max(0,G.p.hp/G.p.mhp);$('hpBar').style.width=(hf*100)+'%';$('hpBar').style.background=hf<.3?'#ff4d6a':'#5dff9a';$('hpTx').textContent=Math.ceil(Math.max(0,G.p.hp))+'/'+G.p.mhp;$('xpBar').style.width=(G.xp/G.nx*100)+'%';$('xpLv').textContent='Lv'+G.lv;$('bd').innerHTML=`<span style="--c:#fff3d6">たおした ${G.kills}</span>`+Object.entries(G.w).map(([k,l])=>G.evo[k]?`<span class="ev" style="--c:#ffcf4a">★${EVO[k].n}</span>`:`<span style="--c:${SW[k].c}">${SW[k].n} ${l}</span>`).join('');$('wv').textContent=(G.stage>=0?'ST'+(G.stage+1)+' '+PH[Math.floor(G.t/DAY)%4].n+' ・ ウェーブ'+G.wave+'/'+STG[G.stage].goal:PH[Math.floor(G.t/DAY)%4].n+' ・ ウェーブ'+G.wave)+' ・ '+Math.floor(G.dist)+'m';$('cn').textContent='● '+(S.coins+G.coins)}
 const ET={puni:{r:15,hp:1,sp:42,c:'#6aa8ff',coin:2},haya:{r:11,hp:1,sp:78,c:'#f06bb4',coin:2},deka:{r:26,hp:5,sp:26,c:'#8d5bd6',coin:8},nage:{r:14,hp:2,sp:40,c:'#ff9a3c',coin:4},boss:{r:46,hp:45,sp:28,c:'#ff4d6a',coin:30},yoroi:{r:21,hp:25,sp:34,c:'#8d99ae',coin:15},oni:{r:18,hp:10,sp:50,c:'#e63946',coin:10},maou:{r:66,hp:260,sp:24,c:'#3a0ca3',coin:100}};
 function spawn(force,ang){if(G.en.length>330&&force!=='boss'&&force!=='maou')return;const w=G.wave;let tp='puni';const r=Math.random();if(w>=2&&r<.25)tp='haya';if(w>=3&&r>.88)tp='deka';if(w>=2&&r>=.25&&r<.42)tp='nage';const r2=Math.random();if(w>=3&&r2<.05)tp='oni';else if(w>=4&&r2<.11)tp='yoroi';if(force)tp=force;
@@ -648,7 +650,7 @@ function draw(){cx.save();if(G&&G.shake>0)cx.translate((Math.random()-.5)*10*G.s
     const ex=Math.cos(p.face)*3,ey=Math.sin(p.face)*3;cx.fillStyle='#2b1d16';cx.beginPath();cx.arc(p.x-3.5+ex,p.y-1+ey,1.9,0,7);cx.arc(p.x+3.5+ex,p.y-1+ey,1.9,0,7);cx.fill()}
   if(gi)cx.restore();
   for(const t of G.tx){cx.globalAlpha=Math.min(1,t.l*2);cx.font=t.big?'28px "Dela Gothic One",sans-serif':'bold 15px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle='#2b1d16';cx.strokeText(t.s,t.x,t.y);cx.strokeStyle='#14121c';cx.fillStyle=t.big?'#fff3d6':'#ffcf4a';cx.fillText(t.s,t.x,t.y);cx.globalAlpha=1}
-  cx.restore();drawSky();cx.drawImage(ov,0,0,W,H);if(G.maou&&G.maou.hp>0){const m=G.maou,w=Math.min(W-40,420),x=(W-w)/2,y=TOP+34,f=Math.max(0,m.hp/m.mh);cx.fillStyle='rgba(20,18,28,.8)';rr(cx,x-4,y-18,w+8,32,8);cx.fill();cx.fillStyle='#3a2b55';cx.fillRect(x,y,w,9);cx.fillStyle='#c77dff';cx.fillRect(x,y,w*f,9);cx.fillStyle='#fff3d6';cx.font='bold 12px "M PLUS Rounded 1c",sans-serif';cx.textAlign='left';cx.fillText('まおう',x,y-5)}
+  cx.restore();drawSky();cx.drawImage(ov,0,0,W,H);if(G.maou&&G.maou.hp>0){const m=G.maou,w=Math.min(W-40,420),x=(W-w)/2,y=HUDB+22,f=Math.max(0,m.hp/m.mh);cx.fillStyle='rgba(20,18,28,.8)';rr(cx,x-4,y-18,w+8,32,8);cx.fill();cx.fillStyle='#3a2b55';cx.fillRect(x,y,w,9);cx.fillStyle='#c77dff';cx.fillRect(x,y,w*f,9);cx.fillStyle='#fff3d6';cx.font='bold 12px "M PLUS Rounded 1c",sans-serif';cx.textAlign='left';cx.fillText('まおう',x,y-5)}
   if(G.hurtT>0){cx.fillStyle=`rgba(255,40,60,${G.hurtT*.8})`;cx.fillRect(0,0,W,H)}if(G.combo>=15){const c=G.combo,sc=1+Math.min(.6,c/400);cx.save();cx.translate(W/2,HUDB+40);cx.scale(sc,sc);cx.globalAlpha=Math.min(1,G.comboT*1.5);cx.font='26px "Dela Gothic One",sans-serif';cx.textAlign='center';cx.lineWidth=6;cx.strokeStyle='#14121c';const txt=c+' れんげき!';cx.strokeText(txt,0,0);cx.fillStyle=c>=300?`hsl(${G.t*300%360},100%,65%)`:c>=100?'#ffcf4a':'#fff3d6';cx.fillText(txt,0,0);cx.restore()}
   efDrawScreen();if(G.flash>0){cx.fillStyle=`rgba(255,250,220,${G.flash*1.8})`;cx.fillRect(0,0,W,H)}
   if(G.warnT>0||G.rushLeft>0){const a=G.rushA,cxs=W/2,cys=(H+HUDB)/2,hw=W/2-36,hh=(H-HUDB)/2-36,k=Math.min(hw/Math.abs(Math.cos(a)||1e-6),hh/Math.abs(Math.sin(a)||1e-6)),ax=cxs+Math.cos(a)*k,ay=cys+Math.sin(a)*k,pu=.6+.4*Math.sin(G.t*18);
@@ -661,7 +663,16 @@ function draw(){cx.save();if(G&&G.shake>0)cx.translate((Math.random()-.5)*10*G.s
      cx.rotate(a);cx.fillStyle='#ffcf4a';cx.beginPath();cx.moveTo(32,0);cx.lineTo(23,-7);cx.lineTo(23,7);cx.closePath();cx.fill();cx.restore()}}
    list.forEach((sp,i)=>{const dx=sp.x-p.x,dy=sp.y-p.y,a=Math.atan2(dy,dx),hw=W/2-30,hh=(H-HUDB)/2-30,k=Math.min(hw/Math.abs(Math.cos(a)||1e-6),hh/Math.abs(Math.sin(a)||1e-6)),ax=cxs+Math.cos(a)*k,ay=cys+Math.sin(a)*k,al=i===0?1:.55;
      cx.save();cx.globalAlpha=al;cx.translate(ax,ay);cx.fillStyle='rgba(20,18,28,.75)';cx.beginPath();cx.arc(0,0,22,0,7);cx.fill();cx.fillStyle='#ffcf4a';cx.beginPath();cx.arc(0,-3,7,0,7);cx.fill();cx.font='bold 11px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.fillText(Math.round(Math.hypot(dx,dy)/40)+'m',0,15);
-     cx.rotate(a);cx.beginPath();cx.moveTo(32,0);cx.lineTo(23,-7);cx.lineTo(23,7);cx.closePath();cx.fill();cx.restore()})}
+     cx.rotate(a);cx.beginPath();cx.moveTo(32,0);cx.lineTo(23,-7);cx.lineTo(23,7);cx.closePath();cx.fill();cx.restore()})
+   // まおう (と、さいごのボス) が画面の外にいるときの「こっちだよ」の印。紫 (使う人に頼まれた。宝箱の印と同じ作り)
+   {const bs=bossMarks();for(const m of bs){const dx=m.x-p.x,dy=m.y-p.y,a=Math.atan2(dy,dx),hw=W/2-34,hh=(H-HUDB)/2-34,k=Math.min(hw/Math.abs(Math.cos(a)||1e-6),hh/Math.abs(Math.sin(a)||1e-6)),ax=cxs+Math.cos(a)*k,ay=cys+Math.sin(a)*k,pu=.5+.5*Math.sin(G.t*6);
+     glow(cx,ax,ay,70,'157,78,221',.35+.25*pu);
+     cx.save();cx.translate(ax,ay);cx.strokeStyle=`rgba(214,170,255,${.5+.5*pu})`;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,27+4*pu,0,7);cx.stroke();
+     cx.fillStyle='rgba(110,40,170,.96)';cx.beginPath();cx.arc(0,0,25,0,7);cx.fill();
+     cx.fillStyle='#fff3d6';cx.beginPath();cx.moveTo(-11,-6);cx.lineTo(-15,-19);cx.lineTo(-5,-10);cx.closePath();cx.moveTo(11,-6);cx.lineTo(15,-19);cx.lineTo(5,-10);cx.closePath();cx.fill();
+     cx.fillStyle='#ffcf4a';cx.beginPath();cx.arc(-5,-3,2.6,0,7);cx.arc(5,-3,2.6,0,7);cx.fill();
+     cx.fillStyle='#fff3d6';cx.font='bold 11px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.fillText(Math.round(Math.hypot(dx,dy)/40)+'m',0,15);
+     cx.rotate(a);cx.fillStyle='#c77dff';cx.beginPath();cx.moveTo(40,0);cx.lineTo(29,-9);cx.lineTo(29,9);cx.closePath();cx.fill();cx.restore()}}}
   cx.restore();
   if(joy){cx.strokeStyle='rgba(255,247,232,.5)';cx.lineWidth=3;cx.beginPath();cx.arc(joy.ox,joy.oy,45,0,7);cx.stroke();let dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.hypot(dx,dy);if(l>45){dx*=45/l;dy*=45/l}cx.fillStyle='rgba(255,247,232,.6)';cx.beginPath();cx.arc(joy.ox+dx,joy.oy+dy,18,0,7);cx.fill()}
   if(G.t<3&&run){cx.fillStyle='rgba(255,247,232,'+(1-G.t/3)+')';cx.font='bold 15px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.fillText('やじるしの先に コイン100まいの おたからがあるよ',W/2,H-36)}
@@ -677,7 +688,7 @@ function loop(n){const dt=Math.max(0,Math.min(.033,(n-lt)/1000)); // 1 コマ目
 lt=n;if(run&&!paused&&G)step(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 // テストから中をのぞく入口
-window.__app={get G(){return G},get run(){return run},get paused(){return paused},get joy(){return joy},S:()=>S,size:()=>({W,H})};
+window.__app={bossMarks:()=>bossMarks(),spawn:t=>{spawn(t);return G.en[G.en.length-1]},get G(){return G},get run(){return run},get paused(){return paused},get joy(){return joy},S:()=>S,size:()=>({W,H})};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---------- buttons ----------

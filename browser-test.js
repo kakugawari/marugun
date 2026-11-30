@@ -166,6 +166,20 @@ async function run() {
     await mp.waitForTimeout(3000);
     const live = await mp.evaluate(() => ({ en: window.__app.G.en.length, bu: window.__app.G.bu.length, t: window.__app.G.t }));
     ok(live.en > 0 && live.t > 2, `敵が出てくる (敵 ${live.en}・弾 ${live.bu}・${live.t.toFixed(1)} 秒)`);
+    // まおうが画面の外にいると、紫の「こっちだよ」の印が画面のふちに出る (どこにいるか分からないと言われた)
+    const mk = await mp.evaluate(async () => {
+      const A = window.__app, G = A.G, m = A.spawn('maou'); G.maou = m; m.x = G.p.x + 1600; m.y = G.p.y; m.born = 0; m.sp = 0;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const far = A.bossMarks().length;
+      // 印は右のふちの真ん中あたり。紫の画素を数える
+      const c = document.getElementById('c'), x = c.getContext('2d'), dpr = c.width / c.clientWidth, W = c.clientWidth, H = c.clientHeight;
+      const d = x.getImageData(Math.round((W - 70) * dpr), Math.round((H / 2 - 60) * dpr), Math.round(70 * dpr), Math.round(160 * dpr)).data; let pur = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 80 && d[i + 2] > 140 && d[i + 1] < d[i] * .75) pur++;
+      m.x = G.p.x + 60; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const near = A.bossMarks().length; m.hp = 0; G.maou = null;
+      return { far, near, pur };
+    });
+    ok(mk.far === 1 && mk.near === 0 && mk.pur > 300, `まおうが画面の外にいると紫の印が出て、近づくと消える (遠い ${mk.far}・近い ${mk.near}・紫の点 ${mk.pur})`);
     // ポーズ → つづける
     await mp.tap('#pz');
     const pz = await mp.evaluate(() => ({ p: window.__app.paused, on: document.getElementById('sPause').classList.contains('on') }));
