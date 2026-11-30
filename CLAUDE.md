@@ -8,6 +8,8 @@
 - もとは Claude のチャットで作ったアーティファクト「まるガン」(`https://claude.ai/artifact/M4QiYPvx12C12x38rZRTZV`)。
   `import-artifact.js` で分けて取り込んだ。画面もロジックも `app.js` (canvas に描く。`core.js` は雛形のまま使っていない)
 - 記録は `localStorage` の `marugun` (コイン・銃・わざ・パワーアップ・クリア)。アーティファクトで遊んだ記録は引き継がれない
+- **まおうの印** (2026-11「魔王が出てもどこにいるか分からない。宝箱みたいに印がほしい。紫で」): まおう・さいごのボスが画面の外にいると、画面のふちに紫の丸 (角と目・距離 m・向きの三角・ふわっと光る) を出す (`bossMarks()`)。
+  まおうの HP の棒は「たおした」の札の下へずらした (前は `TOP+34` に置いていて札と重なっていた。いまは HUD の下 `HUDB+22`)
 - 字は Google Fonts の Dela Gothic One と M PLUS Rounded 1c (ネットにつながっていないときは、ほかの書体になる)
 - 取り込んだあとに直したこと (アーティファクトを直してもう一度取り込むときは、付け直す):
   - `styles.css`: `html,body` を `height:100vh; position:relative`、canvas・`.hud`・`.scr`・`.efb` を `fixed` → `absolute` (落とし穴の表「ホーム画面から開くと下に帯」)
